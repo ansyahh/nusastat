@@ -14,7 +14,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
@@ -27,8 +27,14 @@ const SHOTS_CAP = { max: 4, max_bytes: 262144 };
 const APP_CAP = { maxFiles: 993, maxBytes: 16777216 };
 
 function freshDir(dir) {
-  rmSync(dir, { recursive: true, force: true });
+  // Clear the output directory's contents, never the directory itself:
+  // in the grader /output is a mount point, and removing a mount point
+  // fails, which would abort the whole run. Emptying it is enough for a
+  // clean, deterministic hand-in.
   mkdirSync(dir, { recursive: true });
+  for (const entry of readdirSync(dir)) {
+    rmSync(join(dir, entry), { recursive: true, force: true });
+  }
 }
 
 function stage() {
